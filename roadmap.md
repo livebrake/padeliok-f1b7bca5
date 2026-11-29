@@ -22,3 +22,5 @@
 - [ ] Verify actual Montonio sandbox refund delivery and authenticated report rendering — requires a provider refund and an authorized team session; no real refund initiated.
 - [x] Show report sent timestamp and explicit repeat-send confirmation; enforce nonempty reopening reason without a minimum length.
 - [x] Preserve completion dates on repeat sends and reset retention only upon actual reopening/recompletion; authenticated employee flow, one-character reason, persisted audit and completion dates verified without sending email.
+- [x] Repair CSP backend connection origins and audit browser fonts, analytics, PDF workers and server-only email/payment dependencies; published-site browser comparison confirms old policy blocks auth and corrected policy reaches the auth server without CSP violations.
+- [ ] Verify actual team sign-in and recovery after Vercel redeployment — requires the production deployment and the user's valid credentials/mailbox; no user password changed.

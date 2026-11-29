@@ -25,7 +25,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://dqaqwqiuguqckiopaahd.supabase.co wss://dqaqwqiuguqckiopaahd.supabase.co; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.montonio.com; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://dqaqwqiuguqckiopaahd.supabase.co wss://dqaqwqiuguqckiopaahd.supabase.co https://c--520e88e5-eb85-446d-a690-6d6ae9612c69-prod.lovable.cloud wss://c--520e88e5-eb85-446d-a690-6d6ae9612c69-prod.lovable.cloud https://zqppopadzpzxfpomlonu.supabase.co wss://zqppopadzpzxfpomlonu.supabase.co; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.montonio.com; frame-ancestors 'none'; upgrade-insecure-requests"
         }
       ]
     }
