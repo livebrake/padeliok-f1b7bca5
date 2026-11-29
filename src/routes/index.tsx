@@ -46,7 +46,7 @@ import { planSale, saleTimeLeft, SALE_PROMO_BLOCKED, type PlanSale, type SaleRow
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const TITLE = "padeliOK.lt — sklypo galimybių analizė Kaune ir Kauno rajone";
+const TITLE = "padeliOK.lt — Sklypų galimybių analizė";
 const DESC =
   "Profesionalų atliekama sklypo apribojimų, komunikacijų ir statybos galimybių analizė prieš perkant sklypą. Atsakymas per 72–96 val.";
 
