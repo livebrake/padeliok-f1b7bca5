@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, FileText, Mail, Receipt, Tag, Ticket, BarChart3, FilterX, LogOut, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { matchesOrderQuery } from "@/lib/order-search";
-import { WORK_STATUSES, canManageTeam, discountSummary, formatEur, inPeriod, type FinancePeriod, type CustomRange, paymentLabel, wasCaptured, shortName, type TeamOrder } from '@/lib/team-rules';
+import { WORK_STATUSES, canManageTeam, discountSummary, formatEur, inPeriod, periodRange, type FinancePeriod, type CustomRange, paymentLabel, wasCaptured, shortName, type TeamOrder } from '@/lib/team-rules';
 import { TeamManagement } from '@/components/TeamManagement';
 import { OrderDetails } from '@/components/OrderDetails';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -60,16 +60,7 @@ const isCo = (t: string) => t === "company" || t === "juridinis";
 
 type SortKey = "created_at" | "full_name" | "phone" | "plan_name" | "payment_status";
 type SortDir = "asc" | "desc";
-type Preset = "viskas" | "savaitė" | "mėnuo" | "metai" | "data" | "intervalas";
 
-const PRESETS: { id: Preset; label: string }[] = [
-  { id: "viskas", label: "Visas laikas" },
-  { id: "savaitė", label: "Ši savaitė" },
-  { id: "mėnuo", label: "Šis mėnuo" },
-  { id: "metai", label: "Šie metai" },
-  { id: "data", label: "Konkreti data" },
-  { id: "intervalas", label: "Intervalas" },
-];
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -120,15 +111,13 @@ function Dashboard() {
   const { order_id } = Route.useSearch();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState("visi");
-  const [preset, setPreset] = useState<Preset>("viskas");
-  const [singleDate, setSingleDate] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [view, setView] = useState('orders');
   const [period, setPeriod] = useState<FinancePeriod>('month');
   const [customRange, setCustomRange] = useState<CustomRange>({});
+  const [ordersPeriod, setOrdersPeriod] = useState<FinancePeriod>('all');
+  const [ordersCustom, setOrdersCustom] = useState<CustomRange>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => {
     setSelectedId(order_id ?? null);
@@ -213,40 +202,17 @@ function Dashboard() {
   function resetFilters() {
     setQ("");
     setTab("visi");
-    setPreset("viskas");
-    setSingleDate("");
-    setDateFrom("");
-    setDateTo("");
+    setOrdersPeriod("all");
+    setOrdersCustom({});
     setSortKey("created_at");
     setSortDir("desc");
   }
 
   const dateRange = useMemo((): [Date | null, Date | null] => {
-    const now = new Date();
-    switch (preset) {
-      case "savaitė": {
-        const d = startOfDay(now);
-        d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // pirmadienis
-        return [d, endOfDay(now)];
-      }
-      case "mėnuo":
-        return [new Date(now.getFullYear(), now.getMonth(), 1), endOfDay(now)];
-      case "metai":
-        return [new Date(now.getFullYear(), 0, 1), endOfDay(now)];
-      case "data": {
-        if (!singleDate) return [null, null];
-        const d = new Date(`${singleDate}T00:00:00`);
-        return [startOfDay(d), endOfDay(d)];
-      }
-      case "intervalas": {
-        const from = dateFrom ? startOfDay(new Date(`${dateFrom}T00:00:00`)) : null;
-        const to = dateTo ? endOfDay(new Date(`${dateTo}T00:00:00`)) : null;
-        return [from, to];
-      }
-      default:
-        return [null, null];
-    }
-  }, [preset, singleDate, dateFrom, dateTo]);
+    const r = periodRange(ordersPeriod, new Date(), ordersCustom);
+    if (!r) return [null, null];
+    return [startOfDay(r[0]), endOfDay(r[1])];
+  }, [ordersPeriod, ordersCustom]);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -279,7 +245,7 @@ function Dashboard() {
   }, [orders, q, tab, dateRange, sortKey, sortDir]);
 
   const hasActiveFilters =
-    q.trim() !== "" || tab !== "visi" || preset !== "viskas" || sortKey !== "created_at" || sortDir !== "desc";
+    q.trim() !== "" || tab !== "visi" || ordersPeriod !== "all" || sortKey !== "created_at" || sortDir !== "desc";
 
   function SortableHead({ id, children }: { id: SortKey; children: React.ReactNode }) {
     const active = sortKey === id;
@@ -329,30 +295,11 @@ function Dashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                {PRESETS.find((p) => p.id === preset)?.label}
-                <ChevronDown className="ml-1 h-3 w-3" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {PRESETS.map((p) => (
-                <DropdownMenuItem key={p.id} onClick={() => setPreset(p.id)}>{p.label}</DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {preset === "data" && (
-            <Input type="date" className="w-auto" value={singleDate} onChange={(e) => setSingleDate(e.target.value)} />
-          )}
-          {preset === "intervalas" && (
-            <>
-              <Input type="date" className="w-auto" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Nuo" />
-              <span className="text-sm text-muted-foreground">–</span>
-              <Input type="date" className="w-auto" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="Iki" />
-            </>
-          )}
+          <FinancePeriodFilter
+            period={ordersPeriod}
+            custom={ordersCustom}
+            onChange={(p, c) => { setOrdersPeriod(p); setOrdersCustom(c); }}
+          />
 
           <Badge variant="secondary" className="ml-auto">Rasta užsakymų: {filtered.length}</Badge>
           {hasActiveFilters && (
