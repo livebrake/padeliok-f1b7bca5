@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/LoadError';
 import { supabase } from '@/integrations/supabase/client';
 import { invoiceSettingsErrors } from '@/lib/invoice-settings-validation';
 import { formatInvoiceNumber } from '@/lib/invoice-pdf';
@@ -14,25 +16,36 @@ const FIELDS: [keyof F, string][] = [['company_name', 'Įmonės pavadinimas'], [
 const COMPANY_KEYS = ['company_code', 'vat_code', 'bank_iban'];
 const INVOICE_KEYS = ['series_prefix', 'last_number'];
 
+const INVOICE_SETTINGS_KEY = ['invoice-settings'];
+
 /** Shared load + per-section validation; each section saves only its own columns. */
 function useSettings(keys: string[]) {
   const [f, setF] = useState<F | null>(null);
   const [savedNumber, setSavedNumber] = useState(0);
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
+  const load = useQuery({
+    queryKey: INVOICE_SETTINGS_KEY,
+    retry: 1,
+    retryDelay: 500,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('invoice_settings').select('*').maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('Sąskaitų nustatymų įrašas nerastas.');
+      return data;
+    },
+  });
   useEffect(() => {
-    supabase.from('invoice_settings').select('*').maybeSingle().then(({ data, error }) => {
-      if (error || !data) { toast.error('Nepavyko įkelti nustatymų.'); return; }
-      setSavedNumber(data.last_number);
-      setF({ ...data, vat_code: data.vat_code ?? '', last_number: String(data.last_number) });
-    });
-  }, []);
+    if (!load.data) return;
+    setSavedNumber(load.data.last_number);
+    setF({ ...load.data, vat_code: load.data.vat_code ?? '', last_number: String(load.data.last_number) });
+  }, [load.data]);
   const all: Partial<Record<string, string>> = f ? { ...invoiceSettingsErrors(f) } : {};
   if (f && !/^[A-Z0-9]{1,10}$/.test(f.series_prefix)) all['series_prefix'] = 'Serija gali būti tik didžiosios raidės ir skaičiai';
   const errors = Object.fromEntries(keys.filter(k => all[k]).map(k => [k, all[k]!]));
   const shown = (k: string) => (submitted || touched.has(k) ? errors[k] : undefined);
   return {
-    f, setF, savedNumber, setSavedNumber,
+    f, setF, savedNumber, setSavedNumber, load,
     hasShownErrors: keys.some(k => shown(k)),
     touch: (k: string) => setTouched(t => (t.has(k) ? t : new Set(t).add(k))),
     validate: () => { setSubmitted(true); return Object.keys(errors).length === 0; },
@@ -45,6 +58,7 @@ export function CompanyDetailsSettings() {
   const s = useSettings(COMPANY_KEYS);
   const [saving, setSaving] = useState(false);
   const { f, setF } = s;
+  if (s.load.isError) return <LoadError onRetry={() => void s.load.refetch()} label="Nepavyko įkelti įmonės rekvizitų." />;
   if (!f) return <p className="text-sm text-muted-foreground">Įkeliama…</p>;
   const save = async () => {
     if (!s.validate()) return;
@@ -78,6 +92,7 @@ export function InvoiceSettings() {
   const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const { f, setF, savedNumber } = s;
+  if (s.load.isError) return <LoadError onRetry={() => void s.load.refetch()} label="Nepavyko įkelti sąskaitų nustatymų." />;
   if (!f) return <p className="text-sm text-muted-foreground">Įkeliama…</p>;
   const num = Number(f.last_number);
   const numValid = Number.isInteger(num) && num >= 0 && /^\d+$/.test(f.last_number);

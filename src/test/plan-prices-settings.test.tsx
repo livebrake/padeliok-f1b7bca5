@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { update } = vi.hoisted(() => ({ update: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -29,7 +30,7 @@ describe("Plan price input", () => {
   });
 
   it("blocks invalid typed or pasted values and saves a decimal price as a number", async () => {
-    render(<PlanPricesSettings />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PlanPricesSettings /></QueryClientProvider>);
     const input = await screen.findByLabelText("Bazinis (€)");
     fireEvent.change(input, { target: { value: "49abc" } });
     expect(input).toHaveValue("49");

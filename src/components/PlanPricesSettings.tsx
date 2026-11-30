@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { LoadError } from "@/components/LoadError";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,21 +76,29 @@ function SaleFields({ id, s, onChange }: { id: string; s: Sale; onChange: (s: Sa
   );
 }
 
+const PLAN_PRICES_KEY = ["plan-prices"];
+
 export function PlanPricesSettings() {
+  const qc = useQueryClient();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [bulk, setBulk] = useState<Sale>({ ...EMPTY });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    supabase.from("plan_prices").select("plan_key, name, price, description, features, popular, sale_active, sale_type, sale_value, sale_starts_at, sale_ends_at, sale_badge, sale_allow_promo").then(({ data, error }) => {
-      if (error) { toast.error("Nepavyko įkelti kainų."); return; }
-      setRows((data ?? []).sort((a, b) => ORDER.indexOf(a.plan_key) - ORDER.indexOf(b.plan_key)).map((r) => ({
+  const load = useQuery({
+    queryKey: PLAN_PRICES_KEY,
+    retry: 1,
+    retryDelay: 500,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("plan_prices").select("plan_key, name, price, description, features, popular, sale_active, sale_type, sale_value, sale_starts_at, sale_ends_at, sale_badge, sale_allow_promo");
+      if (error) throw error;
+      return (data ?? []).sort((a, b) => ORDER.indexOf(a.plan_key) - ORDER.indexOf(b.plan_key)).map((r): Row => ({
         plan_key: r.plan_key, name: r.name, desc: r.description, features: r.features ?? [], popular: r.popular, price: String(r.price).replace(".", ","),
         sale: { active: r.sale_active, type: r.sale_type === "fixed" ? "fixed" : "percent", value: r.sale_value == null ? "" : String(r.sale_value).replace(".", ","),
           starts: toLocal(r.sale_starts_at), ends: toLocal(r.sale_ends_at), badge: r.sale_badge ?? "", allowPromo: r.sale_allow_promo },
-      })));
-    });
-  }, []);
+      }));
+    },
+  });
+  useEffect(() => { if (load.data) setRows(load.data); }, [load.data]);
 
   const persist = async (list: Row[]): Promise<void> => {
     const parsed = list.map((r) => ({ ...r, value: num(r.price) }));
@@ -122,6 +132,7 @@ export function PlanPricesSettings() {
       }
     }
     setRows(list);
+    void qc.invalidateQueries({ queryKey: PLAN_PRICES_KEY });
     setSaving(false);
     toast.success("Planai atnaujinti");
   };
@@ -131,7 +142,8 @@ export function PlanPricesSettings() {
   return (
     <div className="space-y-4 rounded-lg border border-border p-5">
       <h3 className="text-lg font-semibold">Planai, kainos ir akcijos</h3>
-      {!rows ? <p className="text-sm text-muted-foreground">Įkeliama…</p> : <>
+      {load.isError ? <LoadError onRetry={() => void load.refetch()} label="Nepavyko įkelti planų kainų." />
+        : !rows ? <p className="text-sm text-muted-foreground">Įkeliama…</p> : <>
         <div className="space-y-2 rounded-md border border-dashed border-border p-3">
           <p className="text-sm font-semibold">Bendra akcija visiems planams</p>
           <SaleFields id="bulk" s={bulk} onChange={setBulk} />

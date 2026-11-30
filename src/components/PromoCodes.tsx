@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { LoadError } from "@/components/LoadError";
 import { Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -15,15 +17,26 @@ import { PlanMultiSelect, planName } from "@/components/PlanMultiSelect";
 type Promo = Tables<"promo_codes">;
 const empty = { note: "", code: "", type: "percent", value: "", from: "", to: "", max: "" };
 
+const PROMO_CODES_KEY = ["promo-codes"];
+
 export function PromoCodes({ orders }: { orders: TeamOrder[] }) {
+  const qc = useQueryClient();
   const [plans, setPlans] = useState<string[]>([]);
-  const [rows, setRows] = useState<Promo[] | null>(null);
   const [f, setF] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
-  const load = () => supabase.from("promo_codes").select("*").order("created_at", { ascending: false })
-    .then(({ data, error }) => error ? toast.error("Nepavyko įkelti nuolaidų kodų.") : setRows(data ?? []));
-  useEffect(() => { void load(); }, []);
+  const load = useQuery({
+    queryKey: PROMO_CODES_KEY,
+    retry: 1,
+    retryDelay: 500,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("promo_codes").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const rows = load.data ?? null;
+  const reload = () => void qc.invalidateQueries({ queryKey: PROMO_CODES_KEY });
 
   const used = (id: string) => orders.filter(o => o.promo_code_id === id && wasCaptured(o)).length;
   const set = (k: keyof typeof empty) => (v: string) => setF(p => ({ ...p, [k]: v }));
@@ -46,16 +59,16 @@ export function PromoCodes({ orders }: { orders: TeamOrder[] }) {
     setSaving(false);
     if (error) return void toast.error(error.code === "23505" ? "Toks kodas jau egzistuoja." : "Nepavyko sukurti kodo.");
     toast.success("Nuolaidos kodas sukurtas");
-    setF(empty); setPlans([]); void load();
+    setF(empty); setPlans([]); reload();
   };
   const toggle = async (p: Promo, v: boolean) => {
     const { error } = await supabase.from("promo_codes").update({ is_active: v }).eq("id", p.id);
-    if (error) toast.error("Nepavyko pakeisti būsenos."); else void load();
+    if (error) toast.error("Nepavyko pakeisti būsenos."); else reload();
   };
   const remove = async (p: Promo) => {
     if (!confirm(`Ištrinti kodą ${p.code}? Ankstesni užsakymai nepasikeis.`)) return;
     const { error } = await supabase.from("promo_codes").delete().eq("id", p.id);
-    if (error) toast.error("Nepavyko ištrinti kodo."); else { toast.success("Kodas ištrintas"); void load(); }
+    if (error) toast.error("Nepavyko ištrinti kodo."); else { toast.success("Kodas ištrintas"); reload(); }
   };
 
   const list = rows ?? [];
@@ -92,7 +105,8 @@ export function PromoCodes({ orders }: { orders: TeamOrder[] }) {
       </div>
       <p className="text-xs text-muted-foreground">Kodas: <span className="font-mono">{normalizeCode(f.code) || "—"}</span>. Tuščios datos ir limitas – neribota.</p>
       <Button onClick={() => void create()} disabled={saving}>Sukurti kodą</Button>
-      {rows === null ? <p className="text-sm text-muted-foreground">Įkeliama…</p> : table(current)}
+      {load.isError ? <LoadError onRetry={() => void load.refetch()} label="Nepavyko įkelti nuolaidų kodų." />
+        : rows === null ? <p className="text-sm text-muted-foreground">Įkeliama…</p> : table(current)}
       {archived.length > 0 && <div><Button variant="link" className="px-0" onClick={() => setShowArchive(v => !v)}>{showArchive ? "Slėpti archyvą" : `Archyvas (${archived.length})`}</Button>{showArchive && table(archived)}</div>}
     </section>
   );
