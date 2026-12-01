@@ -2,9 +2,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { REPORT_FROM, REPORT_REPLY_TO, reportEmailErrors } from '@/lib/report-email';
-import { reportSendKey, validateReportResend } from '@/lib/order-workflow';
+import { reportAuditNote, reportSendKey, validateReportResend } from '@/lib/order-workflow';
 
-const schema = z.object({ orderId: z.string().uuid(), path: z.string().min(1).max(500), subject: z.string(), body: z.string(), expectedSentAt: z.string().nullable().default(null), confirmResend: z.boolean().default(false) });
+const schema = z.object({ orderId: z.string().uuid(), path: z.string().min(1).max(500), subject: z.string(), body: z.string(), expectedSentAt: z.string().nullable().default(null), confirmResend: z.boolean().default(false), resendReason: z.string().trim().max(2000).default('') });
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 
 export const sendReportEmail = createServerFn({ method: 'POST' })
@@ -23,7 +23,8 @@ export const sendReportEmail = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: order, error } = await supabaseAdmin.from('orders').select('id, email, order_number, response_file_paths, report_sent_at').eq('id', data.orderId).maybeSingle();
     if (error || !order) throw new Error('Užsakymas nerastas.');
-    validateReportResend(order.report_sent_at, data.expectedSentAt, data.confirmResend);
+    validateReportResend(order.report_sent_at, data.expectedSentAt, data.confirmResend, data.resendReason);
+    const auditNote = reportAuditNote(order.email, order.report_sent_at ? data.resendReason : '');
     if (!order.response_file_paths.includes(data.path)) throw new Error('Ataskaitos failas nerastas.');
     const { data: blob, error: dlError } = await supabaseAdmin.storage.from('order-documents').download(data.path);
     if (dlError || !blob) throw new Error('Nepavyko paimti ataskaitos failo.');
@@ -38,7 +39,7 @@ export const sendReportEmail = createServerFn({ method: 'POST' })
     });
     if (!res.ok) { console.error(`Resend report failed [${res.status}]: ${await res.text()}`); throw new Error(`Nepavyko išsiųsti laiško (${res.status}).`); }
     // Status + note go through the user's session so the audit log keeps the real actor.
-    const { error: changeError } = await context.supabase.rpc('change_team_order', { order_uuid: order.id, work_status: 'Atlikta', note_text: `Ataskaita išsiųsta klientui el. paštu (${order.email}).` });
+    const { error: changeError } = await context.supabase.rpc('change_team_order', { order_uuid: order.id, work_status: 'Atlikta', note_text: auditNote });
     if (changeError) console.error('report.status_update_failed', changeError.message);
     await supabaseAdmin.from('orders').update({ report_sent_at: new Date().toISOString() }).eq('id', order.id);
     return { ok: true };
