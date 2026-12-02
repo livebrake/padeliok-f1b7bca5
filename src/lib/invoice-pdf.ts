@@ -4,6 +4,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { invoiceDesignAssets } from '@/lib/invoice-design';
 
 export type Invoice = Tables<"invoices">;
+export type CreditNote = Tables<"credit_notes">;
 type V = string | boolean | null | undefined;
 type Party = { name?: V; company_name?: V; company_code?: V; vat_code?: V; company_address?: V; address?: V; bank_name?: V; bank_iban?: V; email?: V; phone?: V; order_number?: V; is_company?: V };
 
@@ -23,12 +24,25 @@ export async function loadInvoiceFonts() {
   return invoiceDesignAssets();
 }
 
-export async function renderInvoicePdf(inv: Invoice, fonts: { regular: Uint8Array; bold: Uint8Array; mono?: Uint8Array; logo?: Uint8Array }) {
+type Fonts = { regular: Uint8Array; bold: Uint8Array; mono?: Uint8Array; logo?: Uint8Array };
+type CreditInfo = { reference: string; reason: string; original: number; remaining: number };
+
+/** Credit notes reuse the invoice layout; the original invoice stays untouched. */
+export function renderCreditNotePdf(cn: CreditNote, fonts: Fonts) {
+  const sd = cn.seller_details as Record<string, unknown>;
+  const inv = { ...cn, invoice_number: cn.credit_note_number } as unknown as Invoice;
+  return renderInvoicePdf(inv, fonts, {
+    reference: `Koreguojama sąskaita faktūra: ${String(sd['original_invoice_number'] ?? '—')}, išrašyta ${sd['original_invoice_date'] ? ltDate(String(sd['original_invoice_date'])) : '—'}`,
+    reason: cn.reason, original: Number(cn.original_total), remaining: Number(cn.remaining_total),
+  });
+}
+
+export async function renderInvoicePdf(inv: Invoice, fonts: Fonts, credit?: CreditInfo) {
   const doc = await PDFDocument.create();
   doc.setCreationDate(new Date(inv.issue_date));
   doc.setModificationDate(new Date(inv.issue_date));
   doc.registerFontkit(fontkit);
-  doc.setTitle(`Sąskaita faktūra ${inv.invoice_number}`);
+  doc.setTitle(`${credit ? 'Kreditinė sąskaita faktūra' : 'Sąskaita faktūra'} ${inv.invoice_number}`);
   const f = await doc.embedFont(fonts.regular, { subset: true });
   const b = await doc.embedFont(fonts.bold, { subset: true });
   const assets = invoiceDesignAssets();
@@ -55,7 +69,7 @@ export async function renderInvoicePdf(inv: Invoice, fonts: { regular: Uint8Arra
     return lines;
   };
   page.drawImage(logo, { x: 36, y: 774, width: 27 * logo.width / logo.height, height: 27 });
-  right(vatPayer ? 'PVM SĄSKAITA FAKTŪRA' : 'SĄSKAITA FAKTŪRA', 559, 786, 12, b);
+  right(credit ? (vatPayer ? 'KREDITINĖ PVM SĄSKAITA FAKTŪRA' : 'KREDITINĖ SĄSKAITA FAKTŪRA') : (vatPayer ? 'PVM SĄSKAITA FAKTŪRA' : 'SĄSKAITA FAKTŪRA'), 559, 786, 12, b);
   line(757); line(706);
   const meta = (label: string, value: string, x: number) => { t(label, x, 739, 7.5, f, grey); t(value, x, 721, 11, mono); };
   meta('SERIJA IR NR.', inv.invoice_number, 36);
@@ -89,10 +103,16 @@ export async function renderInvoicePdf(inv: Invoice, fonts: { regular: Uint8Arra
   const sum = (k: string, v: string) => { t(k, 350, y, 9, f, grey); right(v, 559, y, 9, mono); y -= 19; };
   sum('Suma be PVM:', eur(net)); sum(`PVM (${inv.vat_rate} %):`, eur(vat));
   line(y + 6, ink, 350); y -= 13;
-  t('Iš viso mokėti:', 350, y, 11, b); right(eur(total), 559, y, 11, mono);
+  t(credit ? 'Iš viso grąžinama:' : 'Iš viso mokėti:', 350, y, 11, b); right(eur(total), 559, y, 11, mono);
+  if (credit) {
+    y -= 24; sum('Pradinė sąskaitos suma:', eur(credit.original)); sum('Likusi suma po korekcijos:', eur(credit.remaining));
+    y -= 8;
+    for (const l of wrap(credit.reference, 523, b, 9)) { t(l, 36, y, 9, b); y -= 13; }
+    for (const l of wrap(`Priežastis: ${credit.reason}`, 523, f, 9)) { t(l, 36, y, 9); y -= 13; }
+  }
   y -= 37;
   if (!vatPayer) for (const l of wrap(NON_VAT_NOTE, 523, f, 8)) { t(l, 36, y, 8, f, grey); y -= 12; }
-  t('Apmokėta per Montonio mokėjimų sistemą.', 36, y, 8, f, grey);
+  t(credit ? 'Lėšos grąžintos per Montonio mokėjimų sistemą.' : 'Apmokėta per Montonio mokėjimų sistemą.', 36, y, 8, f, grey);
   const footerY = Math.min(y - 38, 160);
   line(footerY);
   t('padeliok.lt', 36, footerY - 20, 8.5, b);

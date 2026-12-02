@@ -25,3 +25,8 @@
 - [x] Preserve completion dates on repeat sends and reset retention only upon actual reopening/recompletion; authenticated employee flow, one-character reason, persisted audit and completion dates verified without sending email.
 - [x] Repair CSP backend connection origins and audit browser fonts, analytics, PDF workers and server-only email/payment dependencies; published-site browser comparison confirms old policy blocks auth and corrected policy reaches the auth server without CSP violations.
 - [ ] Verify actual team sign-in and recovery after Vercel redeployment — requires the production deployment and the user's valid credentials/mailbox; no user password changed.
+
+## Kreditinės sąskaitos
+- [x] 1 etapas: nustatymai, lentelė, numeravimas, PDF šablonas
+- [ ] 2 etapas: automatinis išrašymas po Montonio grąžinimo, peržiūra/atsisiuntimas užsakyme, el. laiškas su PDF
+- [ ] 3 etapas: kreditinės mėnesio ZIP ir CSV eksporte

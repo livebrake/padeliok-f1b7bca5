@@ -14,3 +14,13 @@ describe('invoices', () => {
     expect(csv).toContain('121,00;100,00;21,00');
   });
 });
+
+describe('credit notes', () => {
+  it('renders a credit note PDF from the shared invoice layout', async () => {
+    const { renderCreditNotePdf, loadInvoiceFonts } = await import('@/lib/invoice-pdf');
+    const bytes = await renderCreditNotePdf({ credit_note_number: 'KR0001', issue_date: '2026-12-02T10:00:00Z', line_item: 'Dalinis lėšų grąžinimas', reason: 'Kliento prašymu',
+      original_total: 99, total_amount: 25, remaining_total: 74, vat_rate: 0, vat_amount: 0, amount_without_vat: 25, buyer_details: { name: 'Jonas' },
+      seller_details: { company_name: 'UAB', original_invoice_number: 'PAD0045', original_invoice_date: '2026-11-10T10:00:00Z' } } as never, await loadInvoiceFonts());
+    expect(new TextDecoder().decode(bytes.subarray(0, 5))).toBe('%PDF-');
+  });
+});

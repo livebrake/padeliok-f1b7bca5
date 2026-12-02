@@ -14,6 +14,92 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_notes: {
+        Row: {
+          amount_without_vat: number
+          buyer_details: NonNullable<Json>
+          credit_note_number: string
+          email_claimed_at: string | null
+          email_sent_at: string | null
+          id: string
+          invoice_id: string
+          issue_date: string
+          line_item: string
+          order_id: string
+          original_total: number
+          reason: string
+          refund_id: string
+          remaining_total: number
+          seller_details: NonNullable<Json>
+          total_amount: number
+          vat_amount: number
+          vat_rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_without_vat: number
+          buyer_details: NonNullable<Json>
+          credit_note_number: string
+          email_claimed_at?: string | null
+          email_sent_at?: string | null
+          id?: string
+          invoice_id: string
+          issue_date?: string
+          line_item: string
+          order_id: string
+          original_total: number
+          reason: string
+          refund_id: string
+          remaining_total: number
+          seller_details: NonNullable<Json>
+          total_amount: number
+          vat_amount: number
+          vat_rate?: number
+        }
+        Update: {
+          amount_without_vat?: number
+          buyer_details?: NonNullable<Json>
+          credit_note_number?: string
+          email_claimed_at?: string | null
+          email_sent_at?: string | null
+          id?: string
+          invoice_id?: string
+          issue_date?: string
+          line_item?: string
+          order_id?: string
+          original_total?: number
+          reason?: string
+          refund_id?: string
+          remaining_total?: number
+          seller_details?: NonNullable<Json>
+          total_amount?: number
+          vat_amount?: number
+          vat_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_notes_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: true
+            referencedRelation: "order_refunds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_templates: {
         Row: {
           body: string
@@ -21,6 +107,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           id: string
@@ -42,6 +129,8 @@ export type Database = {
           company_address: string
           company_code: string
           company_name: string
+          credit_last_number: number
+          credit_series_prefix: string
           id: boolean
           is_vat_payer: boolean
           last_number: number
@@ -49,12 +138,15 @@ export type Database = {
           updated_at: string
           vat_code: string | null
         }
+        ComputedFields: never
         Insert: {
           bank_iban?: string
           bank_name?: string
           company_address?: string
           company_code?: string
           company_name?: string
+          credit_last_number?: number
+          credit_series_prefix?: string
           id?: boolean
           is_vat_payer?: boolean
           last_number?: number
@@ -68,6 +160,8 @@ export type Database = {
           company_address?: string
           company_code?: string
           company_name?: string
+          credit_last_number?: number
+          credit_series_prefix?: string
           id?: boolean
           is_vat_payer?: boolean
           last_number?: number
@@ -80,39 +174,40 @@ export type Database = {
       invoices: {
         Row: {
           amount_without_vat: number
-          buyer_details: Json
+          buyer_details: NonNullable<Json>
           id: string
           invoice_number: string
           issue_date: string
           line_item: string
           order_id: string
-          seller_details: Json
+          seller_details: NonNullable<Json>
           total_amount: number
           vat_amount: number
           vat_rate: number
         }
+        ComputedFields: never
         Insert: {
           amount_without_vat: number
-          buyer_details: Json
+          buyer_details: NonNullable<Json>
           id?: string
           invoice_number: string
           issue_date?: string
           line_item: string
           order_id: string
-          seller_details: Json
+          seller_details: NonNullable<Json>
           total_amount: number
           vat_amount: number
           vat_rate?: number
         }
         Update: {
           amount_without_vat?: number
-          buyer_details?: Json
+          buyer_details?: NonNullable<Json>
           id?: string
           invoice_number?: string
           issue_date?: string
           line_item?: string
           order_id?: string
-          seller_details?: Json
+          seller_details?: NonNullable<Json>
           total_amount?: number
           vat_amount?: number
           vat_rate?: number
@@ -137,6 +232,7 @@ export type Database = {
           id: string
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           actor_id?: string | null
@@ -178,6 +274,7 @@ export type Database = {
           status_description: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           event_at: string
@@ -259,6 +356,7 @@ export type Database = {
           status: string
           vat_code: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_member_id?: string | null
           captured_amount_cents?: number | null
@@ -370,8 +468,9 @@ export type Database = {
           order_id: string
           payment_status: string
           received_at: string
-          refund_snapshot: Json
+          refund_snapshot: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           event_at: string
@@ -380,7 +479,7 @@ export type Database = {
           order_id: string
           payment_status: string
           received_at?: string
-          refund_snapshot?: Json
+          refund_snapshot?: NonNullable<Json>
         }
         Update: {
           amount_cents?: number
@@ -390,7 +489,7 @@ export type Database = {
           order_id?: string
           payment_status?: string
           received_at?: string
-          refund_snapshot?: Json
+          refund_snapshot?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -420,6 +519,7 @@ export type Database = {
           sale_value: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           description?: string
           features?: string[]
@@ -462,6 +562,7 @@ export type Database = {
           full_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -490,6 +591,7 @@ export type Database = {
           valid_from: string | null
           valid_to: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -531,6 +633,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -554,6 +657,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           role: string
           user_id: string
@@ -570,6 +674,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -605,17 +710,46 @@ export type Database = {
         }
         Returns: boolean
       }
+      issue_credit_note: {
+        Args: { refund_uuid: string }
+        Returns: {
+          amount_without_vat: number
+          buyer_details: NonNullable<Json>
+          credit_note_number: string
+          email_claimed_at: string | null
+          email_sent_at: string | null
+          id: string
+          invoice_id: string
+          issue_date: string
+          line_item: string
+          order_id: string
+          original_total: number
+          reason: string
+          refund_id: string
+          remaining_total: number
+          seller_details: NonNullable<Json>
+          total_amount: number
+          vat_amount: number
+          vat_rate: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "credit_notes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       issue_invoice: {
         Args: { order_uuid: string }
         Returns: {
           amount_without_vat: number
-          buyer_details: Json
+          buyer_details: NonNullable<Json>
           id: string
           invoice_number: string
           issue_date: string
           line_item: string
           order_id: string
-          seller_details: Json
+          seller_details: NonNullable<Json>
           total_amount: number
           vat_amount: number
           vat_rate: number
@@ -637,7 +771,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      next_order_number: { Args: never; Returns: string }
+      next_order_number: { Args: Record<PropertyKey, never>; Returns: string }
       record_montonio_event: {
         Args: {
           event_key: string
@@ -650,9 +784,9 @@ export type Database = {
         }
         Returns: Json
       }
-      team_access: { Args: never; Returns: string }
+      team_access: { Args: Record<PropertyKey, never>; Returns: string }
       team_order_exists: { Args: { order_text: string }; Returns: boolean }
-      team_orders: { Args: never; Returns: Json }
+      team_orders: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

@@ -126,3 +126,50 @@ export function InvoiceSettings() {
     </div>
   );
 }
+
+/** Credit note series mirrors invoice numbering; the DB function increments it under the same settings lock. */
+export function CreditNoteSettings() {
+  const load = useQuery({ queryKey: INVOICE_SETTINGS_KEY, retry: 1, retryDelay: 500, queryFn: async () => {
+    const { data, error } = await supabase.from('invoice_settings').select('*').maybeSingle();
+    if (error) throw error; if (!data) throw new Error('Sąskaitų nustatymų įrašas nerastas.'); return data;
+  } });
+  const [prefix, setPrefix] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
+  const [saved, setSaved] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  if (load.isError) return <LoadError onRetry={() => void load.refetch()} label="Nepavyko įkelti kreditinių sąskaitų nustatymų." />;
+  if (!load.data) return <p className="text-sm text-muted-foreground">Įkeliama…</p>;
+  const p = prefix ?? load.data.credit_series_prefix, l = last ?? String(load.data.credit_last_number), savedNumber = saved ?? load.data.credit_last_number;
+  const prefixError = /^[A-Z0-9]{1,10}$/.test(p) ? null : 'Serija gali būti tik didžiosios raidės ir skaičiai';
+  const numError = /^\d{1,9}$/.test(l) ? null : 'Įveskite sveiką neneigiamą skaičių';
+  const num = Number(l);
+  const save = async () => {
+    setSaving(true);
+    const { data, error } = await supabase.from('invoice_settings').update({ credit_series_prefix: p, credit_last_number: num }).eq('id', true).select('credit_last_number');
+    setSaving(false);
+    if (error || !data?.length) return void toast.error('Nepavyko išsaugoti. Nustatymus keisti gali tik vadovas.');
+    setSaved(num); toast.success('Kreditinių sąskaitų nustatymai išsaugoti');
+  };
+  return (
+    <div className="space-y-4 rounded-lg border border-border p-5">
+      <h3 className="text-lg font-semibold">Kreditinių sąskaitų nustatymai</h3>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5"><Label htmlFor="cn-prefix">Serija</Label>
+          <Input id="cn-prefix" aria-invalid={!!prefixError} value={p} onChange={e => setPrefix(e.target.value.toUpperCase())} />{prefixError && <p className="text-xs text-destructive">{prefixError}</p>}</div>
+        <div className="space-y-1.5"><Label htmlFor="cn-last">Paskutinis išrašytas numeris</Label>
+          <Input id="cn-last" inputMode="numeric" aria-invalid={!!numError} value={l} onChange={e => setLast(e.target.value.trim())} />{numError && <p className="text-xs text-destructive">{numError}</p>}
+          <p className="text-xs text-muted-foreground">Sekanti automatinė kreditinė sąskaita bus: {prefixError || numError ? '—' : formatInvoiceNumber(p, num + 1)}</p></div>
+      </div>
+      <p className="text-xs text-muted-foreground">PVM taikymas paimamas iš koreguojamos sąskaitos faktūros.</p>
+      <Button disabled={saving || !!prefixError || !!numError} onClick={() => { if (num !== savedNumber) setConfirm(true); else void save(); }}>{saving ? 'Saugoma…' : 'Išsaugoti kreditinių sąskaitų nustatymus'}</Button>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Pakeisti kreditinių sąskaitų numeraciją?</AlertDialogTitle>
+            <AlertDialogDescription>Paskutinis numeris bus pakeistas iš {savedNumber} į {num}. Sekanti automatinė kreditinė sąskaita bus: {formatInvoiceNumber(p, num + 1)}. Įsitikinkite, kad numeriai nesidubliuos.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Atšaukti</AlertDialogCancel><AlertDialogAction onClick={save}>Patvirtinti</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
