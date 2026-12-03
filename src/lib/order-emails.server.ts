@@ -115,3 +115,29 @@ export async function sendOrderEmails(d: OrderEmailData) {
       });
   console.info('payment.team_notification_dispatched', { orderId: d.invoice.order_id, invoiceId: d.invoice.id });
 }
+
+/** Sends the credit note PDF to the client; idempotency key is per credit note and recipient. */
+export async function sendCreditNoteEmail(
+  cn: import('@/lib/invoice-pdf').CreditNote,
+  order: { order_number: string; email: string; full_name: string | null; company_name: string | null },
+) {
+  const apiKey = process.env["RESEND_API_KEY"];
+  if (!apiKey) throw new Error('Laiškų siuntimas nesukonfigūruotas.');
+  const from = process.env["RESEND_FROM"] || "Padeliok <uzsakymai@padeliok.lt>";
+  const { renderCreditNotePdf, toBase64, eur } = await import('@/lib/invoice-pdf');
+  const { invoiceServerFonts } = await import('@/lib/invoice-fonts.server');
+  const content = toBase64(await renderCreditNotePdf(cn, invoiceServerFonts()));
+  const name = order.company_name || (order.full_name ?? '').split(/\s+/)[0] || '';
+  const html = wrap(`
+    <p>Sveiki${name ? `, ${esc(name)}` : ""},</p>
+    <p>Informuojame, kad užsakymui <b>#${esc(order.order_number)}</b> grąžinta <b>${esc(eur(Number(cn.total_amount)))}</b>.</p>
+    <p>Prisegame kreditinę sąskaitą faktūrą <b>${esc(cn.credit_note_number)}</b>. Lėšos grąžinamos į tą pačią sąskaitą ar kortelę, iš kurios buvo apmokėta.</p>
+    <p>Klausimais rašykite <a href="mailto:${TEAM_EMAIL}">${TEAM_EMAIL}</a> – nurodykite užsakymo numerį.</p>
+    <p style="color:#888;font-size:12px;margin-top:24px;border-top:1px solid #e5e5e5;padding-top:12px">Šis laiškas sugeneruotas automatiškai.</p>
+    <p>Pagarbiai,<br>padeliok.lt komanda</p>`);
+  await send(apiKey, from, `credit-note-${cn.id}-${order.email.toLowerCase()}`, {
+    to: [order.email], reply_to: TEAM_EMAIL,
+    subject: `Kreditinė sąskaita ${cn.credit_note_number} užsakymui #${order.order_number} | padeliok.lt`,
+    html, attachments: [{ filename: `${cn.credit_note_number}.pdf`, content }],
+  });
+}

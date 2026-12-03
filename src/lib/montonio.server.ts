@@ -126,7 +126,7 @@ export async function processOrderToken(token: string, origin: string): Promise<
   return { orderNumber, status: "PAID", fulfillment: 'complete' };
 }
 
-/** Refund notifications never reissue invoices or send client payment confirmations. */
+/** Refund notifications never reissue invoices; successful refunds issue and email one credit note. */
 export async function processRefundToken(token: string) {
   const { accessKey, secret } = keys();
   const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
@@ -158,4 +158,13 @@ export async function processRefundToken(token: string) {
      throw new MontonioEventError('Refund reconciliation failed');
    }
   console.info('montonio.refund_processed', { refundId: p.refundUuid });
+  if (row.status === 'SUCCESSFUL') {
+    try {
+      const { fulfillCreditNote } = await import('@/lib/credit-note.server');
+      await fulfillCreditNote(p.refundUuid);
+    } catch (error) {
+      console.error('montonio.credit_note_failed', { refundId: p.refundUuid, error });
+      throw new MontonioEventError('Credit note fulfillment pending');
+    }
+  }
 }

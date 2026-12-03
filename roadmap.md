@@ -28,5 +28,5 @@
 
 ## Kreditinės sąskaitos
 - [x] 1 etapas: nustatymai, lentelė, numeravimas, PDF šablonas
-- [ ] 2 etapas: automatinis išrašymas po Montonio grąžinimo, peržiūra/atsisiuntimas užsakyme, el. laiškas su PDF
+- [x] 2 etapas: automatinis išrašymas po Montonio grąžinimo, peržiūra/atsisiuntimas užsakyme, el. laiškas su PDF
 - [ ] 3 etapas: kreditinės mėnesio ZIP ir CSV eksporte
