@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { confirmPayment } from "@/lib/payments.functions";
+import { useSiteSettings } from "@/lib/site-settings";
 
 export const Route = createFileRoute("/order-success")({
   validateSearch: (s: Record<string, unknown>) => ({ "order-token": typeof s["order-token"] === "string" ? s["order-token"] : "" }),
@@ -24,6 +25,7 @@ function Success() {
   const token = Route.useSearch()["order-token"];
   const confirm = useServerFn(confirmPayment);
   const navigate = useNavigate();
+  const site = useSiteSettings();
   const [state, setState] = useState<{ order?: string; error?: string }>({});
   useEffect(() => {
     if (!token) return setState({ error: "Trūksta mokėjimo patvirtinimo." });
@@ -43,7 +45,7 @@ function Success() {
             <h1 className="mt-4 font-display text-2xl font-bold">Ačiū! Mokėjimas gautas</h1>
             <p className="mt-2 text-muted-foreground">Užsakymo numeris</p>
             <p className="font-display text-3xl font-bold">#{state.order}</p>
-            <p className="mt-4 text-sm text-muted-foreground">Patvirtinimą išsiuntėme el. paštu. Susisieksime per 72–96 val.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Patvirtinimą išsiuntėme el. paštu. Susisieksime per {site.response_time}</p>
           </>
         ) : state.error ? (
           <>

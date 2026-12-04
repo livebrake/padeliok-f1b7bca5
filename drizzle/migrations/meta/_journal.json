@@ -218,6 +218,13 @@
       "when": 1796229823004,
       "tag": "0030_credit_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796379908355,
+      "tag": "0031_site_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -624,6 +624,37 @@ export type Database = {
         }
         Relationships: []
       }
+      site_settings: {
+        Row: {
+          badge_1: string
+          badge_2: string
+          badge_3: string
+          badge_4: string
+          id: boolean
+          response_time: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_1?: string
+          badge_2?: string
+          badge_3?: string
+          badge_4?: string
+          id?: boolean
+          response_time?: string
+          updated_at?: string
+        }
+        Update: {
+          badge_1?: string
+          badge_2?: string
+          badge_3?: string
+          badge_4?: string
+          id?: boolean
+          response_time?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       team_members: {
         Row: {
           created_at: string

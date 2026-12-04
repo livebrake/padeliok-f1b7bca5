@@ -55,7 +55,15 @@ function teamHtml(d: OrderEmailData) {
   );
 }
 
-function clientHtml(d: OrderEmailData) {
+async function responseTime() {
+  try {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data } = await supabaseAdmin.from('site_settings').select('response_time').maybeSingle();
+    return data?.response_time?.trim() || '72–96 val.';
+  } catch { return '72–96 val.'; }
+}
+
+function clientHtml(d: OrderEmailData, responseTime: string) {
   const name = d.company?.company_name || d.fullName.split(/\s+/)[0] || "";
   return wrap(`
     <p>Sveiki${name ? `, ${esc(name)}` : ""},</p>
@@ -70,7 +78,7 @@ function clientHtml(d: OrderEmailData) {
       ${row("Planuojate", esc(d.projectGoal))}
     </table>
     <h3 style="margin:24px 0 8px">Kas toliau?</h3>
-    <p>Mūsų ekspertai įvertins jūsų sklypą ir susisieks su jumis per 72–96 val.</p>
+    <p>Mūsų ekspertai įvertins jūsų sklypą ir susisieks su jumis per ${esc(responseTime)}.</p>
     <p>Skubiais klausimais rašykite <a href="mailto:${TEAM_EMAIL}">${TEAM_EMAIL}</a> – nurodykite užsakymo numerį.</p>
     <p style="color:#888;font-size:12px;margin-top:24px;border-top:1px solid #e5e5e5;padding-top:12px">Šis laiškas yra sugeneruotas automatiškai, todėl atsakymai į jį nėra stebimi. Jei turite klausimų ar norite patikslinti užsakymą, prašome kreiptis svetainėje nurodytais kontaktais.</p>
     <p>Pagarbiai,<br>padeliok.lt komanda</p>`);
@@ -104,7 +112,7 @@ export async function sendOrderEmails(d: OrderEmailData) {
   await send(apiKey, from, `paid-client-${d.invoice.id}`, {
     to: [d.email], reply_to: TEAM_EMAIL,
     subject: `Jūsų užsakymas #${d.orderNumber} priimtas | padeliok.lt`,
-    html: clientHtml(d), attachments: [attachment],
+    html: clientHtml(d, await responseTime()), attachments: [attachment],
   });
   console.info('payment.confirmation_dispatched', { orderId: d.invoice.order_id, invoiceId: d.invoice.id, pdfAttached: true });
   await send(apiKey, from, `paid-team-${d.invoice.id}`, {

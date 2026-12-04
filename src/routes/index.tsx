@@ -45,6 +45,7 @@ import { withRequestTimeout } from "@/lib/request-timeout";
 import { planSale, saleTimeLeft, SALE_PROMO_BLOCKED, type PlanSale, type SaleRow } from "@/lib/plan-sale";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useSiteSettings, timeBadge } from "@/lib/site-settings";
 
 const TITLE = "padeliOK.lt — Sklypų galimybių analizė";
 const DESC =
@@ -174,10 +175,10 @@ function Index() {
           </p>
           <div className="mt-8 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
             {[
-              [UserCheck, "Tikrina specialistai, ne algoritmai"],
-              [ShieldCheck, "Rizikų ir statybos ribojimų įvertinimas"],
-              [Clock, "Atsakymas per 72–96 val."],
-              [FileText, "Interaktyvi ekspertų ataskaita"],
+              [UserCheck, site.badge_1],
+              [ShieldCheck, site.badge_2],
+              [Clock, timeBadge(site)],
+              [FileText, site.badge_4],
             ].map(([I, t]) => {
               const Icon = I as typeof MapPin;
               return (
@@ -259,7 +260,7 @@ function Index() {
           {[
             ["1. Užsakote", "Pasirenkate planą ir įkeliate Registrų centro išrašą bei sklypo ribų planą."],
             ["2. Specialistai analizuoja", "Tikrinami teritorijų planavimo dokumentai, apribojimai ir komunikacijos."],
-            ["3. Gaunate išvadą", "Per 72–96 val. el. paštu gaunate aiškią PDF išvadą."],
+            ["3. Gaunate išvadą", `Per ${site.response_time} el. paštu gaunate aiškią PDF išvadą.`],
           ].map(([t, d]) => (
             <div key={t}>
               <h3 className="font-semibold">{t}</h3>
@@ -316,7 +317,7 @@ function Index() {
               {doc === "sutartis" ? (
                 <>
                   <p>
-                    Paslaugos teikėjas įsipareigoja per 72–96 darbo valandas nuo apmokėjimo ir dokumentų gavimo pateikti
+                    Paslaugos teikėjas įsipareigoja per {site.response_time} nuo apmokėjimo ir dokumentų gavimo pateikti
                     sklypo galimybių analizės išvadą PDF formatu.
                   </p>
                   <p>
