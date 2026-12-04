@@ -13,6 +13,11 @@ describe('invoices', () => {
     expect(csv).toContain('"PAD0001"');
     expect(csv).toContain('121,00;100,00;21,00');
   });
+  it('CSV lists credit notes as negative rows referencing the original invoice', () => {
+    const csv = invoicesCsv([], [{ issue_date: '2026-11-05T10:00:00Z', credit_note_number: 'KR0001', buyer_details: { name: 'Jonas' }, seller_details: { original_invoice_number: 'PAD0001' }, total_amount: 25, amount_without_vat: 25, vat_amount: 0 } as never]);
+    expect(csv).toContain('"KR0001"');
+    expect(csv).toContain('-25,00;-25,00;0,00;"Kreditinė sąskaita";"PAD0001"');
+  });
 });
 
 describe('credit notes', () => {

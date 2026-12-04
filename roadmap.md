@@ -29,4 +29,5 @@
 ## Kreditinės sąskaitos
 - [x] 1 etapas: nustatymai, lentelė, numeravimas, PDF šablonas
 - [x] 2 etapas: automatinis išrašymas po Montonio grąžinimo, peržiūra/atsisiuntimas užsakyme, el. laiškas su PDF
-- [ ] 3 etapas: kreditinės mėnesio ZIP ir CSV eksporte
+- [x] 3 etapas: kreditinės mėnesio ZIP ir CSV eksporte
+- [ ] Po pirmo tikro (Live) Montonio grąžinimo patikrinti: kreditinė išrašyta, laiškas klientui išėjo, kreditinė yra mėnesio ZIP/CSV (Testinėje aplinkoje grąžinimų nėra).

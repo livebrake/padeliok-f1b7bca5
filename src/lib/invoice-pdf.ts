@@ -126,15 +126,21 @@ export function toBase64(bytes: Uint8Array) {
   return btoa(s);
 }
 
-/** Accounting CSV (semicolon-separated, Excel-friendly with BOM). */
-export function invoicesCsv(rows: Invoice[]) {
+/** Accounting CSV (semicolon-separated, Excel-friendly with BOM); credit notes are negative rows. */
+export function invoicesCsv(rows: Invoice[], credits: CreditNote[] = []) {
   const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const n = (v: unknown) => Number(v).toFixed(2).replace(".", ",");
-  const lines = [["Data", "Sąskaitos Nr.", "Pirkėjas", "Įmonės kodas", "PVM kodas", "Adresas", "El. paštas", "Suma su PVM", "Suma be PVM", "PVM"].map(q).join(";")];
+  const lines = [["Data", "Sąskaitos Nr.", "Pirkėjas", "Įmonės kodas", "PVM kodas", "Adresas", "El. paštas", "Suma su PVM", "Suma be PVM", "PVM", "Tipas", "Koreguojama sąskaita"].map(q).join(";")];
   for (const r of rows) {
     const bd = r.buyer_details as Party;
     lines.push([ltDate(r.issue_date), r.invoice_number, bd.name, bd.company_code, bd.vat_code, bd.address, bd.email].map(q)
-      .concat([n(r.total_amount), n(r.amount_without_vat), n(r.vat_amount)]).join(";"));
+      .concat([n(r.total_amount), n(r.amount_without_vat), n(r.vat_amount), q("Sąskaita faktūra"), q("")]).join(";"));
+  }
+  for (const c of credits) {
+    const bd = c.buyer_details as Party;
+    const sd = c.seller_details as Record<string, unknown>;
+    lines.push([ltDate(c.issue_date), c.credit_note_number, bd.name, bd.company_code, bd.vat_code, bd.address, bd.email].map(q)
+      .concat([n(-Number(c.total_amount)), n(-Number(c.amount_without_vat)), n(-Number(c.vat_amount) || 0), q("Kreditinė sąskaita"), q(sd["original_invoice_number"])]).join(";"));
   }
   return "\uFEFF" + lines.join("\r\n");
 }

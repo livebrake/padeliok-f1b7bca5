@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { invoicesCsv } from '@/lib/invoice-pdf';
-import { downloadBlob, invoicePdfBlob } from '@/lib/invoice-client';
+import { creditNotePdfBlob, downloadBlob, invoicePdfBlob } from '@/lib/invoice-client';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -19,10 +19,14 @@ export function AccountingExport() {
   async function fetchRows() {
     const from = new Date(Number(year), Number(month), 1).toISOString();
     const to = new Date(Number(year), Number(month) + 1, 1).toISOString();
-    const { data, error } = await supabase.from('invoices').select('*').gte('issue_date', from).lt('issue_date', to).order('invoice_number');
-    if (error) throw error;
-    if (!data.length) { toast.info('Šį mėnesį sąskaitų nėra.'); return null; }
-    return data;
+    const [inv, cr] = await Promise.all([
+      supabase.from('invoices').select('*').gte('issue_date', from).lt('issue_date', to).order('invoice_number'),
+      supabase.from('credit_notes').select('*').gte('issue_date', from).lt('issue_date', to).order('credit_note_number'),
+    ]);
+    if (inv.error) throw inv.error;
+    if (cr.error) throw cr.error;
+    if (!inv.data.length && !cr.data.length) { toast.info('Šį mėnesį sąskaitų nėra.'); return null; }
+    return { invoices: inv.data, credits: cr.data };
   }
   async function zip() {
     setBusy('zip');
@@ -30,7 +34,8 @@ export function AccountingExport() {
       const rows = await fetchRows(); if (!rows) return;
       const { default: JSZip } = await import('jszip');
       const z = new JSZip();
-      for (const r of rows) z.file(`${r.invoice_number}.pdf`, await invoicePdfBlob(r));
+      for (const r of rows.invoices) z.file(`${r.invoice_number}.pdf`, await invoicePdfBlob(r));
+      for (const c of rows.credits) z.file(`kreditines/${c.credit_note_number}.pdf`, await creditNotePdfBlob(c));
       downloadBlob(await z.generateAsync({ type: 'blob', compression: 'STORE' }), `saskaitos-${tag}.zip`);
     } catch { toast.error('Nepavyko paruošti ZIP archyvo.'); } finally { setBusy(null); }
   }
@@ -38,7 +43,7 @@ export function AccountingExport() {
     setBusy('csv');
     try {
       const rows = await fetchRows(); if (!rows) return;
-      downloadBlob(new Blob([invoicesCsv(rows)], { type: 'text/csv;charset=utf-8' }), `saskaitu-suvestine-${tag}.csv`);
+      downloadBlob(new Blob([invoicesCsv(rows.invoices, rows.credits)], { type: 'text/csv;charset=utf-8' }), `saskaitu-suvestine-${tag}.csv`);
     } catch { toast.error('Nepavyko paruošti suvestinės.'); } finally { setBusy(null); }
   }
 
