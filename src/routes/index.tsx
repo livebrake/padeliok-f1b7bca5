@@ -115,6 +115,7 @@ function usePlans(): Plan[] {
 }
 
 function Index() {
+  const site = useSiteSettings();
   const plans = usePlans();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [doc, setDoc] = useState<null | "sutartis" | "privatumas">(null);
