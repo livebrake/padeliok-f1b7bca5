@@ -1,0 +1,1 @@
+ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS post_payment_info text NOT NULL DEFAULT '';

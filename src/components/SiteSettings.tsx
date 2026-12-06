@@ -5,6 +5,7 @@ import { DEFAULT_SITE_SETTINGS, timeBadge, type SiteSettings as S } from '@/lib/
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 const UNITS = [
   ['val.', 'valandų (val.)'],
@@ -29,14 +30,14 @@ export function SiteSettings() {
   const [saving, setSaving] = useState(false);
 
   function load(d: S) { setF(d); setTerm(parseTerm(d.response_time)); setCustom(!!d.badge_3.trim()); }
-  useEffect(() => { supabase.from('site_settings').select('response_time,badge_1,badge_2,badge_3,badge_4').maybeSingle().then(({ data }) => { if (data) load(data); }); }, []);
+  useEffect(() => { supabase.from('site_settings').select('response_time,badge_1,badge_2,badge_3,badge_4,post_payment_info').maybeSingle().then(({ data }) => { if (data) load(data); }); }, []);
 
   const responseTime = formatTerm(term);
   const preview = { ...f, response_time: responseTime, badge_3: custom ? f.badge_3 : '' };
 
   async function save() {
     if (!term.from || (term.to && Number(term.to) <= Number(term.from))) { toast.error('Patikrinkite terminą: „Iki“ turi būti didesnis už „Nuo“.'); return; }
-    const v = { response_time: responseTime, badge_1: f.badge_1.trim(), badge_2: f.badge_2.trim(), badge_3: custom ? f.badge_3.trim() : '', badge_4: f.badge_4.trim() };
+    const v = { response_time: responseTime, badge_1: f.badge_1.trim(), badge_2: f.badge_2.trim(), badge_3: custom ? f.badge_3.trim() : '', badge_4: f.badge_4.trim(), post_payment_info: f.post_payment_info.trim() };
     if (!v.badge_1 || !v.badge_2 || !v.badge_4 || (custom && !v.badge_3)) { toast.error('Užpildykite visų kortelių tekstus.'); return; }
     setSaving(true);
     const { data, error } = await supabase.from('site_settings').update({ ...v, updated_at: new Date().toISOString() }).eq('id', true).select('id');
@@ -82,6 +83,11 @@ export function SiteSettings() {
     </div>
 
     {text('badge_4', 'Kortelė 4')}
+    <div className="space-y-2">
+      <Label htmlFor="ss-post-payment">Papildoma informacija po apmokėjimo</Label>
+      <Textarea id="ss-post-payment" rows={6} value={f.post_payment_info} onChange={e => setF({ ...f, post_payment_info: e.target.value })} />
+      <p className="text-xs text-muted-foreground">Palikus tuščią, rodomas standartinis paaiškinimas apie patvirtinimą, sąskaitą ir analizę. Atsakymo terminas rodomas atskirai, automatiškai iš šių nustatymų. Po 15 sekundžių klientas grįžta į pradžią.</p>
+    </div>
     <div className="flex gap-2"><Button onClick={save} disabled={saving}>{saving ? 'Saugoma…' : 'Išsaugoti'}</Button><Button variant="outline" onClick={() => load(DEFAULT_SITE_SETTINGS)}>Atkurti numatytuosius</Button></div>
   </section>;
 }

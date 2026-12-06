@@ -225,6 +225,13 @@
       "when": 1796379908355,
       "tag": "0031_site_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796586862216,
+      "tag": "0032_post_payment_info",
+      "breakpoints": true
     }
   ]
 }

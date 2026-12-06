@@ -27,6 +27,7 @@
 - [ ] Verify actual team sign-in and recovery after Vercel redeployment — requires the production deployment and the user's valid credentials/mailbox; no user password changed.
 
 ## Kreditinės sąskaitos
+- [ ] Pridėti redaguojamą informaciją po apmokėjimo ir 15 sek. grįžimo laikmatį be stabdymo mygtuko; pateikti produkcijos SQL.
 - [x] 1 etapas: nustatymai, lentelė, numeravimas, PDF šablonas
 - [x] 2 etapas: automatinis išrašymas po Montonio grąžinimo, peržiūra/atsisiuntimas užsakyme, el. laiškas su PDF
 - [x] 3 etapas: kreditinės mėnesio ZIP ir CSV eksporte

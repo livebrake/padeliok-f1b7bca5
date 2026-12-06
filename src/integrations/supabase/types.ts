@@ -631,6 +631,7 @@ export type Database = {
           badge_3: string
           badge_4: string
           id: boolean
+          post_payment_info: string
           response_time: string
           updated_at: string
         }
@@ -641,6 +642,7 @@ export type Database = {
           badge_3?: string
           badge_4?: string
           id?: boolean
+          post_payment_info?: string
           response_time?: string
           updated_at?: string
         }
@@ -650,6 +652,7 @@ export type Database = {
           badge_3?: string
           badge_4?: string
           id?: boolean
+          post_payment_info?: string
           response_time?: string
           updated_at?: string
         }
