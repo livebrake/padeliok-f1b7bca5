@@ -7,6 +7,9 @@ export async function fulfillCreditNote(montonioRefundUuid: string) {
   if (!refund || refund.status !== 'SUCCESSFUL') return;
   const { data: cn, error } = await supabaseAdmin.rpc('issue_credit_note', { refund_uuid: refund.id });
   if (error || !cn) throw error ?? new Error('Nepavyko išrašyti kreditinės sąskaitos.');
+  const { data: existingLog } = await supabaseAdmin.from('order_audit_logs').select('id')
+    .eq('order_id', cn.order_id).eq('action_type', 'SYSTEM_EVENT').eq('description', `Išrašyta kreditinė sąskaita ${cn.credit_note_number}`).maybeSingle();
+  if (!existingLog) await supabaseAdmin.from('order_audit_logs').insert({ order_id: cn.order_id, actor_name: 'SISTEMA', action_type: 'SYSTEM_EVENT', description: `Išrašyta kreditinė sąskaita ${cn.credit_note_number}` });
   console.info('refund.credit_note_ready', { refundId: refund.id, creditNoteId: cn.id });
 
   const staleAt = new Date(Date.now() - 5 * 60_000).toISOString();
@@ -26,6 +29,7 @@ export async function fulfillCreditNote(montonioRefundUuid: string) {
     const { error: markError } = await supabaseAdmin.from('credit_notes')
       .update({ email_sent_at: new Date().toISOString() }).eq('id', cn.id);
     if (markError) throw markError;
+    await supabaseAdmin.from('order_audit_logs').insert({ order_id: cn.order_id, actor_name: 'SISTEMA', action_type: 'SYSTEM_EVENT', description: `Kreditinė sąskaita ${cn.credit_note_number} išsiųsta klientui el. paštu ${order.email}` });
   } catch (e) {
     await supabaseAdmin.from('credit_notes').update({ email_claimed_at: null }).eq('id', cn.id);
     throw e;
