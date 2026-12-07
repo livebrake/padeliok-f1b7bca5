@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+export const DEFAULT_POST_PAYMENT_INFO = 'Užsakymo patvirtinimą ir sąskaitą faktūrą gausite nurodytu el. paštu. Jei laiško nerandate, patikrinkite šlamšto ir reklamų aplankus.\n\nSpecialistai įvertins jūsų sklypo galimybes ir apribojimus. Jei reikės papildomos informacijos, susisieksime el. paštu arba telefonu.';
+
 type Props = {
   orderNumber: string;
   responseTime: string;
@@ -30,7 +32,7 @@ export function PaymentSuccessContent({ orderNumber, responseTime, information, 
     </div>
     <div className="space-y-4 text-left text-sm leading-relaxed text-muted-foreground">
       <h2 className="text-base font-semibold text-foreground">Kas vyksta toliau?</h2>
-      <p className="whitespace-pre-wrap break-words">{information.trim() || 'Užsakymo patvirtinimą ir sąskaitą faktūrą gausite nurodytu el. paštu. Jei laiško nerandate, patikrinkite šlamšto ir reklamų aplankus.\n\nSpecialistai įvertins jūsų sklypo galimybes ir apribojimus. Jei reikės papildomos informacijos, susisieksime el. paštu arba telefonu.'}</p>
+      <p className="whitespace-pre-wrap break-words">{information.trim() || DEFAULT_POST_PAYMENT_INFO}</p>
       <p className="flex items-start gap-2 font-medium text-foreground"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" /><span>Ataskaitą pateiksime per {responseTime}.</span></p>
     </div>
     <div className="space-y-3 border-t pt-5">

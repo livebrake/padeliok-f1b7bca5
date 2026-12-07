@@ -1,3 +1,4 @@
+import { DEFAULT_POST_PAYMENT_INFO } from '@/components/PaymentSuccessContent';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -86,7 +87,14 @@ export function SiteSettings() {
     <div className="space-y-2">
       <Label htmlFor="ss-post-payment">Papildoma informacija po apmokėjimo</Label>
       <Textarea id="ss-post-payment" rows={6} value={f.post_payment_info} onChange={e => setF({ ...f, post_payment_info: e.target.value })} />
-      <p className="text-xs text-muted-foreground">Palikus tuščią, rodomas standartinis paaiškinimas apie patvirtinimą, sąskaitą ir analizę. Atsakymo terminas rodomas atskirai, automatiškai iš šių nustatymų. Po 15 sekundžių klientas grįžta į pradžią.</p>
+      <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setF({ ...f, post_payment_info: DEFAULT_POST_PAYMENT_INFO })}>Įkelti standartinį tekstą</Button><p className="text-xs text-muted-foreground">Palikus tuščią, klientas mato standartinį tekstą. Terminas pridedamas automatiškai.</p></div>
+      <div className="rounded-md border bg-muted/30 p-4 text-left text-sm leading-relaxed text-muted-foreground">
+        <p className="mb-2 text-xs font-medium uppercase text-foreground">Kliento matomas vaizdas po apmokėjimo</p>
+        <p className="font-semibold text-foreground">Kas vyksta toliau?</p>
+        <p className="mt-2 whitespace-pre-wrap break-words">{f.post_payment_info.trim() || DEFAULT_POST_PAYMENT_INFO}</p>
+        <p className="mt-2 font-medium text-foreground">Ataskaitą pateiksime per {responseTime}.</p>
+        <p className="mt-2 text-xs">Būsite automatiškai nukreipti į pradžią po 15 s.</p>
+      </div>
     </div>
     <div className="flex gap-2"><Button onClick={save} disabled={saving}>{saving ? 'Saugoma…' : 'Išsaugoti'}</Button><Button variant="outline" onClick={() => load(DEFAULT_SITE_SETTINGS)}>Atkurti numatytuosius</Button></div>
   </section>;
