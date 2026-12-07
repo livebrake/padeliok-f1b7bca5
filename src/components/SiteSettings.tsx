@@ -1,5 +1,6 @@
 import { DEFAULT_POST_PAYMENT_INFO } from '@/components/PaymentSuccessContent';
 import { useEffect, useState } from 'react';
+import { Clock3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { DEFAULT_SITE_SETTINGS, timeBadge, type SiteSettings as S } from '@/lib/site-settings';
@@ -90,10 +91,14 @@ export function SiteSettings() {
       <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setF({ ...f, post_payment_info: DEFAULT_POST_PAYMENT_INFO })}>Įkelti standartinį tekstą</Button><p className="text-xs text-muted-foreground">Palikus tuščią, klientas mato standartinį tekstą. Terminas pridedamas automatiškai.</p></div>
       <div className="rounded-md border bg-muted/30 p-4 text-left text-sm leading-relaxed text-muted-foreground">
         <p className="mb-2 text-xs font-medium uppercase text-foreground">Kliento matomas vaizdas po apmokėjimo</p>
-        <p className="font-semibold text-foreground">Kas vyksta toliau?</p>
-        <p className="mt-2 whitespace-pre-wrap break-words">{f.post_payment_info.trim() || DEFAULT_POST_PAYMENT_INFO}</p>
-        <p className="mt-2 font-medium text-foreground">Ataskaitą pateiksime per {responseTime}.</p>
-        <p className="mt-2 text-xs">Būsite automatiškai nukreipti į pradžią po 15 s.</p>
+        <div className="space-y-4">
+          <h2 className="text-base font-semibold text-foreground">Kas vyksta toliau?</h2>
+          <p className="whitespace-pre-wrap break-words">{f.post_payment_info.trim() || DEFAULT_POST_PAYMENT_INFO}</p>
+          <p className="flex items-start gap-2 font-medium text-foreground"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" /><span>Ataskaitą pateiksime per {responseTime.trim().replace(/\.+$/, '')}.</span></p>
+        </div>
+        <div className="mt-6 border-t pt-5">
+          <p>Būsite automatiškai nukreipti į pradžią po <span className="inline-block w-9 font-mono text-foreground">15 s</span>.</p>
+        </div>
       </div>
     </div>
     <div className="flex gap-2"><Button onClick={save} disabled={saving}>{saving ? 'Saugoma…' : 'Išsaugoti'}</Button><Button variant="outline" onClick={() => load(DEFAULT_SITE_SETTINGS)}>Atkurti numatytuosius</Button></div>

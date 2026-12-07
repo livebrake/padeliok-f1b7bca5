@@ -33,7 +33,7 @@ export function PaymentSuccessContent({ orderNumber, responseTime, information, 
     <div className="space-y-4 text-left text-sm leading-relaxed text-muted-foreground">
       <h2 className="text-base font-semibold text-foreground">Kas vyksta toliau?</h2>
       <p className="whitespace-pre-wrap break-words">{information.trim() || DEFAULT_POST_PAYMENT_INFO}</p>
-      <p className="flex items-start gap-2 font-medium text-foreground"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" /><span>Ataskaitą pateiksime per {responseTime}.</span></p>
+      <p className="flex items-start gap-2 font-medium text-foreground"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" /><span>Ataskaitą pateiksime per {responseTime.trim().replace(/\.+$/, '')}.</span></p>
     </div>
     <div className="space-y-3 border-t pt-5">
       <p className="text-sm text-muted-foreground">Būsite automatiškai nukreipti į pradžią po <span className="inline-block w-9 font-mono text-foreground">{seconds} s</span>.</p>
