@@ -32,3 +32,12 @@
 - [x] 2 etapas: automatinis išrašymas po Montonio grąžinimo, peržiūra/atsisiuntimas užsakyme, el. laiškas su PDF
 - [x] 3 etapas: kreditinės mėnesio ZIP ir CSV eksporte
 - [ ] Po pirmo tikro (Live) Montonio grąžinimo patikrinti: kreditinė išrašyta, laiškas klientui išėjo, kreditinė yra mėnesio ZIP/CSV (Testinėje aplinkoje grąžinimų nėra).
+
+## Titulinio puslapio nustatymai
+- [x] site_settings: terminas (Nuo/Iki + vienetas), kortelių tekstai, gyva peržiūra, 3-ia kortelė automatinė su varnele laisvam tekstui
+- [x] Įkelti standartinį tekstą + kliento matomas vaizdas po apmokėjimo; dvigubo taško pataisa, laikrodis ir linija peržiūroje
+- [ ] Vercel Redeploy, kad paskutiniai titulinio/apmokėjimo puslapio pataisymai pasirodytų svetainėje
+- [ ] Produkcinėje DB paleisti: ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS post_payment_info text NOT NULL DEFAULT '';
+- [ ] Atidėta: kortelių eiliškumo keitimas (reikėtų atskiro DB stulpelio)
+- [ ] Atidėta: pavyzdinė ataskaitos peržiūros puslapis telefone — laukiama ataskaitos turinio
+- [ ] Aptariama: įkeliamas turinio blokas pagrindiniame puslapyje, valdomas per nustatymus
